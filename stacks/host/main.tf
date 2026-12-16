@@ -52,6 +52,7 @@ locals {
   # The checksum is part of the file name, so editing an image forces a
   # replacement, which prevent_destroy then blocks. Replacing a base image
   # would break every VM disk built on it.
+  # "make image" saves locally built images under the same name.
   # The path is relative so that moving the repository changes nothing.
   image_files = {
     for name, image in var.images :
@@ -69,7 +70,8 @@ resource "terraform_data" "image_download" {
   provisioner "local-exec" {
     interpreter = ["/bin/bash", "-euo", "pipefail", "-c"]
     environment = {
-      URL      = each.value.url
+      NAME     = each.key
+      URL      = each.value.url == null ? "" : each.value.url
       CHECKSUM = local.image_checksums[each.key]
       SUM_TOOL = each.value.sha256 != null ? "sha256sum" : "sha512sum"
       FILE     = local.image_files[each.key]
@@ -79,6 +81,10 @@ resource "terraform_data" "image_download" {
       if [[ -f "$FILE" ]] && echo "$CHECKSUM  $FILE" | "$SUM_TOOL" --check --status; then
         echo "Image already downloaded."
         exit 0
+      fi
+      if [[ -z "$URL" ]]; then
+        echo "No local image matches this name and checksum. Run: make image NAME=$NAME" >&2
+        exit 1
       fi
       curl --fail --silent --show-error --location --output "$FILE.part" "$URL"
       echo "$CHECKSUM  $FILE.part" | "$SUM_TOOL" --check

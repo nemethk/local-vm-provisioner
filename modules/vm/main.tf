@@ -2,9 +2,13 @@ locals {
   # Stable address derived from the name (52:54:00 is the QEMU/KVM prefix).
   mac = format("52:54:00:%s", join(":", regexall("..", substr(md5(var.name), 0, 6))))
 
-  admin_group = { debian = "sudo", redhat = "wheel" }[var.image.os_family]
+  admin_group = { debian = "sudo", redhat = "wheel", nixos = "wheel" }[var.image.os_family]
 
-  user_data = templatefile("${path.module}/templates/user-data.yaml.tftpl", {
+  # NixOS has its own template. Keep them separate: any change to the text of a
+  # template rebuilds every VM that uses it.
+  user_data_template = var.image.os_family == "nixos" ? "user-data-nixos" : "user-data"
+
+  user_data = templatefile("${path.module}/templates/${local.user_data_template}.yaml.tftpl", {
     hostname        = var.name
     admin_user      = var.admin_user
     admin_group     = local.admin_group
@@ -12,6 +16,8 @@ locals {
     packages        = var.packages
   })
 
+  # On NixOS, cloud-init ignores this. The static-address service in
+  # nix/base.nix reads it instead, so keep the two in step.
   network_config = templatefile("${path.module}/templates/network-config.yaml.tftpl", {
     mac       = local.mac
     os_family = var.image.os_family

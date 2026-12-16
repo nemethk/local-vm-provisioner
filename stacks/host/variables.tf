@@ -40,9 +40,9 @@ variable "pools" {
 }
 
 variable "images" {
-  description = "Base cloud images in QCOW2 format, keyed by name. Never edit an image in use: add a new entry."
+  description = "Base cloud images in QCOW2 format, keyed by name. Leave out url for an image built with \"make image\". Never edit an image in use: add a new entry."
   type = map(object({
-    url       = string
+    url       = optional(string)
     sha256    = optional(string)
     sha512    = optional(string)
     os_family = string
@@ -50,8 +50,8 @@ variable "images" {
   }))
 
   validation {
-    condition     = alltrue([for i in var.images : startswith(i.url, "https://")])
-    error_message = "Each image needs an https url."
+    condition     = alltrue([for i in var.images : i.url == null ? i.os_family == "nixos" : startswith(i.url, "https://")])
+    error_message = "Each image needs an https url. Only NixOS images, built with \"make image\", can leave it out."
   }
 
   validation {
@@ -63,8 +63,8 @@ variable "images" {
   }
 
   validation {
-    condition     = alltrue([for i in var.images : contains(["debian", "redhat"], i.os_family)])
-    error_message = "os_family must be \"debian\" (Debian, Ubuntu) or \"redhat\" (Rocky)."
+    condition     = alltrue([for i in var.images : contains(["debian", "redhat", "nixos"], i.os_family)])
+    error_message = "os_family must be \"debian\" (Debian, Ubuntu), \"redhat\" (Rocky) or \"nixos\"."
   }
 
   validation {

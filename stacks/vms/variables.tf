@@ -23,7 +23,7 @@ variable "vms" {
     network   = optional(string, "lab1")
     ip        = optional(string) # static address; omit for DHCP
     pool      = optional(string, "vm-disks")
-    packages  = optional(list(string), ["qemu-guest-agent", "curl", "git"])
+    packages  = optional(list(string)) # default: see default_packages in main.tf
     autostart = optional(bool, false)
     running   = optional(bool, true)
   }))
@@ -52,6 +52,14 @@ variable "vms" {
       contains(keys(local.host.pools), vm.pool)
     ])
     error_message = "Each VM's image, network and pool must exist in stacks/host. Add it there and apply that stack first."
+  }
+
+  validation {
+    condition = alltrue([
+      for vm in var.vms :
+      try(local.host.images[vm.image].os_family, "") == "nixos" ? vm.packages == null : true
+    ])
+    error_message = "NixOS VMs don't support packages: set them in the VM's NixOS configuration."
   }
 
   validation {

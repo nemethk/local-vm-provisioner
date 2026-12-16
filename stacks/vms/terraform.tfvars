@@ -40,4 +40,17 @@ vms = {
   #   autostart = true  # start with the computer
   #   running   = true  # false = keep it shut down
   # }
+
+  # NixOS: build and register the image first, see docs/COMMANDS.md.
+
+  # With the defaults:
+  # nixos-01 = { image = "nixos2611" }
+
+  # With your own CPU, memory and disk size:
+  # nixos-02 = { image = "nixos2611", cpu = 4, memory_gb = 4, disk_gb = 40, network = "lab2" }
+
+  # With a static IP, from the same ranges as above:
+  # nixos-03 = { image = "nixos2611", cpu = 4, memory_gb = 4, network = "lab2", ip = "192.168.151.20" }
+
+  # "packages" can't be used: set them in the VM's NixOS configuration.
 }

@@ -326,6 +326,157 @@ exit
 Expected: the right operating system, `status: done` with no errors, `active`,
 and the VM's address.
 
+## NixOS
+
+Build the base image once, then create NixOS VMs like any other. Part 1 must be
+finished first.
+
+**1. Check that Docker and KVM are ready**
+
+```bash
+docker version --format '{{.Server.Version}}'
+ls -l /dev/kvm
+df -h . /var/lib/docker
+```
+
+Expected: a version number, the `/dev/kvm` device, and at least 20 GB free.
+
+**2. Pin the NixOS version** (only the first time, or to get newer packages)
+
+```bash
+make image-lock
+cat nix/flake.lock
+```
+
+Expected: `nix/flake.lock` exists and contains a `rev`. Commit this file: it
+decides exactly which packages go into the image.
+
+**3. Build the image** (downloads a few GB the first time)
+
+```bash
+make image
+ls -lh .cache/images/
+qemu-img info .cache/images/nixos2611-*.qcow2
+```
+
+Expected: it prints a `nixos2611 = { ... }` entry. The image's `virtual size`
+must be below 10 GiB, the smallest disk a VM can have.
+
+**4. Register the image.** Copy the printed entry into `images` in
+`stacks/host/terraform.tfvars`, replacing the example in comments. Then:
+
+```bash
+make fmt
+make validate STACK=host
+make plan STACK=host
+```
+
+Expected: `Plan: 2 to add, 0 to change, 0 to destroy.` **If anything is replaced
+or destroyed, don't apply.**
+
+```bash
+make apply STACK=host
+virsh vol-list vm-disks
+```
+
+Expected: `base-nixos2611.qcow2` is listed.
+
+**5. Check that your existing VMs are unaffected**, before you add a NixOS VM:
+
+```bash
+make validate STACK=vms
+make plan STACK=vms
+```
+
+Expected: `No changes.` A stopped VM may show that it will be started.
+
+**6. Create two VMs**, one with DHCP and one with a static address. Two, so you
+can also check that they don't share identities. Add to
+`stacks/vms/terraform.tfvars`:
+
+```hcl
+nixos-01 = { image = "nixos2611" }
+nixos-02 = { image = "nixos2611", ip = "192.168.150.20" }
+```
+
+```bash
+make plan STACK=vms
+make apply STACK=vms
+make output STACK=vms
+```
+
+Expected: `10 to add`, then an address for each VM. Terraform doesn't wait for
+`nixos-02`, because its address is static: allow it a minute.
+
+**7. Check each VM**
+
+```bash
+ssh -i "$VM_KEY" "$VM_USER"@<IP>
+```
+
+Inside the VM:
+
+```bash
+nixos-version
+hostname
+systemctl is-active cloud-init-local cloud-init cloud-config cloud-final qemu-guest-agent
+systemctl --failed
+sudo -n true && echo "sudo works"
+df -h /
+ip -br -4 addr
+ip route
+curl -sI https://nixos.org | head -n 1
+journalctl -b -u static-address -o cat
+cat /etc/machine-id
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+sudo reboot
+```
+
+Expected:
+
+- version 26.11, the VM's name, `active` five times, no failed units,
+  `sudo works`, and a disk of about 20 GB
+- one address besides `lo`: from `.200` to `.250` on `nixos-01`, and exactly
+  `192.168.150.20/24` on `nixos-02`
+- a default route via `192.168.150.1`, and an HTTP status line, which shows that
+  DNS works
+- `No static address: using DHCP.` on `nixos-01`, and
+  `Static address: 192.168.150.20/24` on `nixos-02`
+- a machine ID and SSH key fingerprint that are **different** on the two VMs
+
+After the reboot, log in again and check `hostname`, `sudo -n true` and
+`ip -br -4 addr` once more.
+
+Use `systemctl` as above rather than `cloud-init status`, which isn't adapted to
+NixOS.
+
+If you can't log in, read the boot messages with `virsh console nixos-01`
+(leave with Ctrl+]). Restarting the VM while the console is open shows
+everything, including cloud-init.
+
+**8. Check that nothing is left to change**
+
+```bash
+make plan STACK=vms
+```
+
+Expected: `No changes.`
+
+**Build a newer image later.** Use a new name, because an image in use can't be
+replaced:
+
+```bash
+make image-lock
+make image NAME=nixos2611-jan
+```
+
+**Free the space used by Nix.** It is downloaded again for the next build:
+
+```bash
+docker volume ls --filter name=local-vm-provisioner-nix
+docker volume rm local-vm-provisioner-nix-2.35.6
+```
+
 ## Everyday use
 
 | Task | Edit | Then run |

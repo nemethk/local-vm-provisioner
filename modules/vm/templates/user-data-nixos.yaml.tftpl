@@ -1,0 +1,11 @@
+#cloud-config
+# Sudo, SSH settings and packages are part of the image: see nix/base.nix.
+hostname: ${jsonencode(hostname)}
+
+disable_root: true
+users:
+  - name: ${jsonencode(admin_user)}
+    groups: [${admin_group}]
+    shell: /run/current-system/sw/bin/bash
+    lock_passwd: true
+    ssh_authorized_keys: ${jsonencode(ssh_public_keys)}

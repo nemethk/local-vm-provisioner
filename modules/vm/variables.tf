@@ -50,7 +50,7 @@ variable "ssh_public_keys" {
 }
 
 variable "packages" {
-  description = "Packages installed on first boot."
+  description = "Packages installed on first boot. Ignored on NixOS."
   type        = list(string)
 }
 

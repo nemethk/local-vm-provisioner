@@ -9,6 +9,10 @@ data "terraform_remote_state" "host" {
 
 locals {
   host = data.terraform_remote_state.host.outputs
+
+  # Changing this rebuilds every VM that doesn't set its own packages.
+  # NixOS VMs ignore it: their packages come from the image.
+  default_packages = ["qemu-guest-agent", "curl", "git"]
 }
 
 module "vm" {
@@ -19,7 +23,7 @@ module "vm" {
   cpu       = each.value.cpu
   memory_gb = each.value.memory_gb
   disk_gb   = each.value.disk_gb
-  packages  = each.value.packages
+  packages  = each.value.packages != null ? each.value.packages : local.default_packages
   autostart = each.value.autostart
   running   = each.value.running
 

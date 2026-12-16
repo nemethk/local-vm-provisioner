@@ -52,4 +52,12 @@ images = {
     os_family = "redhat"
     pool      = "vm-disks"
   }
+
+  # NixOS has no official cloud image, so this one is built with "make image",
+  # which prints the entry to put here. See docs/COMMANDS.md.
+  nixos2611 = {
+    sha256    = "0635330f13e395612572d2db6bc8bf439c6f0d4085b95d09ce38d477634795ee"
+    os_family = "nixos"
+    pool      = "vm-disks"
+  }
 }

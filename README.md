@@ -1,13 +1,14 @@
 # Local VM Provisioner
 
 Creates and manages local QEMU/KVM virtual machines with Terraform, cloud
-images and cloud-init.
+images and cloud-init. Supports Ubuntu, Debian, Rocky Linux and NixOS.
 
 | Directory | Purpose |
 |---|---|
 | `stacks/host` | Shared networks, storage pools and base images |
 | `stacks/vms` | Your virtual machines |
 | `modules/vm` | Logic for one VM: OS disk, cloud-init ISO, domain |
+| `nix` | NixOS base image, and the base module for NixOS VMs |
 | [`docs/COMMANDS.md`](docs/COMMANDS.md) | Commands step by step, with checks and expected results |
 
 For normal use you only edit the two `terraform.tfvars` files. Your username and
@@ -37,7 +38,8 @@ make output STACK=vms      # IP address and ssh command
 ```
 
 `apply` returns once the VM has an IP address. Cloud-init is still installing
-packages at that point. To wait for it, log in and run `cloud-init status --wait`.
+packages at that point. To wait for it, log in and run `cloud-init status --wait`
+(not on NixOS, which has nothing to install).
 
 Always use `make` rather than calling Terraform directly. It keeps file
 permissions private and sets `TMPDIR`, so the cloud-init ISOs survive a reboot
@@ -118,11 +120,37 @@ Edit `stacks/host/terraform.tfvars`.
 
 - **Networks:** changing an existing network replaces it and disconnects its VMs.
 - **Available images:** `ubuntu24`, `ubuntu26`, `debian13`, `rocky9` and `rocky10`.
+  `nixos2611` has to be built first: see [NixOS](#nixos).
 - **Images:** never edit an entry in use. Add a new one, such as `ubuntu24-jan`,
   and point VMs at it.
 - **Pools and images can't be deleted by accident.** To remove one on purpose,
   make sure no VM uses it, remove `prevent_destroy` in `stacks/host/main.tf`,
   apply, then put it back. `make destroy STACK=host` is blocked the same way.
+
+## NixOS
+
+There is no official NixOS cloud image, so this project builds its own. Nix runs
+in a Docker container and isn't installed on your computer. The steps are in
+[`docs/COMMANDS.md`](docs/COMMANDS.md#nixos).
+
+NixOS VMs use the same settings as the others, including `ip`, except that
+`packages` can't be used.
+
+| | Set by |
+|---|---|
+| Hostname, user, SSH key | Cloud-init, on first boot |
+| Static IP address | `ip` in `terraform.tfvars`, applied at every boot by `nix/base.nix` |
+| SSH, passwordless sudo, guest agent, DHCP, curl, git | The image (`nix/base.nix`) |
+| Everything else | `nixos-rebuild`, from a separate configuration repository |
+
+That repository must import `nixosModules.base` from this project's flake in the
+configuration of every VM. Without it, `nixos-rebuild` can leave a VM unable to
+boot or unreachable. Each VM must also set its own `networking.hostName` and
+`system.stateVersion` (the release it was created with, such as `"26.11"`).
+
+Terraform doesn't see changes made by `nixos-rebuild`. If Terraform rebuilds the
+VM, it starts again from the base image. A new image is only for new VMs:
+existing ones are updated with `nixos-rebuild`.
 
 ## State and secrets
 
