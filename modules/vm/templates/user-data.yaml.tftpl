@@ -1,0 +1,21 @@
+#cloud-config
+hostname: ${jsonencode(hostname)}
+manage_etc_hosts: true
+
+ssh_pwauth: false
+disable_root: true
+users:
+  - name: ${jsonencode(admin_user)}
+    groups: [${admin_group}]
+    shell: /bin/bash
+    lock_passwd: true
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys: ${jsonencode(ssh_public_keys)}
+
+package_update: true
+packages: ${jsonencode(packages)}
+%{ if contains(packages, "qemu-guest-agent") ~}
+
+runcmd:
+  - [systemctl, start, qemu-guest-agent]
+%{ endif ~}

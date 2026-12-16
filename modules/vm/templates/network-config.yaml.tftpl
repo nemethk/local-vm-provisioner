@@ -1,0 +1,24 @@
+# The interface is matched by MAC address because its name depends on the
+# virtual hardware. Using the MAC as DHCP identifier keeps the same lease
+# when the VM is rebuilt.
+version: 2
+ethernets:
+  primary:
+    match:
+      macaddress: "${mac}"
+%{ if os_family == "redhat" ~}
+    # Rocky doesn't use netplan, so cloud-init needs a real interface name.
+    set-name: eth0
+%{ endif ~}
+%{ if static_ip == null ~}
+    dhcp4: true
+    dhcp-identifier: mac
+%{ else ~}
+    dhcp4: false
+    addresses: ["${static_ip.address}/${static_ip.prefix}"]
+    routes:
+      - to: 0.0.0.0/0
+        via: ${static_ip.gateway}
+    nameservers:
+      addresses: [${static_ip.gateway}]
+%{ endif ~}

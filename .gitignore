@@ -1,0 +1,17 @@
+# Terraform state, plans and working files. State is plain text: never commit it.
+/state/
+/.cache/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+
+# Local overrides
+*.auto.tfvars
+override.tf
+*_override.tf
+
+# Personal notes
+/CLAUDE.md

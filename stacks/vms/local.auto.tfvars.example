@@ -1,0 +1,7 @@
+# Personal settings. Copy this file to local.auto.tfvars and fill in your values:
+#   cp stacks/vms/local.auto.tfvars.example stacks/vms/local.auto.tfvars
+# Git ignores the copy; Terraform loads it automatically.
+# Changing either value later rebuilds ALL VMs and erases their OS disks.
+
+admin_user          = "your-username"
+ssh_public_key_file = "~/.ssh/id_ed25519.pub"
