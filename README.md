@@ -18,6 +18,7 @@ each has an `.example` file next to it that is.
 ## First use
 
 You need Terraform 1.17, libvirt, curl, make and membership of the `libvirt` group.
+To install QEMU/KVM and libvirt, follow [`PREREQUISITES.md`](PREREQUISITES.md).
 
 Create your settings files, then set your username and public key in
 `local.auto.tfvars`:
