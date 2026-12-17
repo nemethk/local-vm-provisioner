@@ -8,10 +8,14 @@
 crash.log
 crash.*.log
 
-# Local overrides
+# Your own settings. The .example files are committed instead.
+terraform.tfvars
 *.auto.tfvars
+
+# Local overrides
 override.tf
 *_override.tf
 
 # Personal notes
 /CLAUDE.md
+/NOTES.md

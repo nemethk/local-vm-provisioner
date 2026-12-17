@@ -12,16 +12,20 @@ images and cloud-init. Supports Ubuntu, Debian, Rocky Linux and NixOS.
 | [`docs/COMMANDS.md`](docs/COMMANDS.md) | Commands step by step, with checks and expected results |
 
 For normal use you only edit the two `terraform.tfvars` files. Your username and
-SSH key are in `stacks/vms/local.auto.tfvars`, which is not in Git.
+SSH key are in `stacks/vms/local.auto.tfvars`. These three files are not in Git;
+each has an `.example` file next to it that is.
 
 ## First use
 
 You need Terraform 1.17, libvirt, curl, make and membership of the `libvirt` group.
 
-Create your personal settings file, then set your username and public key in it:
+Create your settings files, then set your username and public key in
+`local.auto.tfvars`:
 
 ```bash
-cp stacks/vms/local.auto.tfvars.example stacks/vms/local.auto.tfvars
+cp -n stacks/host/terraform.tfvars.example stacks/host/terraform.tfvars
+cp -n stacks/vms/terraform.tfvars.example stacks/vms/terraform.tfvars
+cp -n stacks/vms/local.auto.tfvars.example stacks/vms/local.auto.tfvars
 ```
 
 Create the shared resources and the VMs:
@@ -154,8 +158,9 @@ existing ones are updated with `nixos-rebuild`.
 
 ## State and secrets
 
-State is in `state/`, one file per stack. It is plain text and not in Git, so
-include it in your backups. `git clean -fdx` deletes it. Cloud-init content is
+State is in `state/`, one file per stack. It is plain text and not in Git, and
+neither are your `.tfvars` files, so include them all in your backups.
+`git clean -fdx` deletes them. Cloud-init content is
 stored in state, so never put passwords or tokens in it.
 
 ## Troubleshooting

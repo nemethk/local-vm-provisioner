@@ -1,3 +1,7 @@
+# Copy this file to terraform.tfvars and edit the copy:
+#   cp -n stacks/host/terraform.tfvars.example stacks/host/terraform.tfvars
+# Git ignores the copy; Terraform loads it automatically.
+
 # Shared resources used by all VMs.
 
 # NAT networks. dhcp_start and dhcp_end are the last part of the address:
@@ -55,9 +59,9 @@ images = {
 
   # NixOS has no official cloud image, so this one is built with "make image",
   # which prints the entry to put here. See docs/COMMANDS.md.
-  nixos2611 = {
-    sha256    = "0635330f13e395612572d2db6bc8bf439c6f0d4085b95d09ce38d477634795ee"
-    os_family = "nixos"
-    pool      = "vm-disks"
-  }
+  # nixos2611 = {
+  #   sha256    = "<printed by make image>"
+  #   os_family = "nixos"
+  #   pool      = "vm-disks"
+  # }
 }

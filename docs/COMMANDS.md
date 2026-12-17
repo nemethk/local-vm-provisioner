@@ -4,19 +4,45 @@ Run everything from the project folder, in this order. If a step fails, stop
 there and keep the output.
 
 ```bash
-cd ~/DevOps/Git/local-vm-provisioner
+cd ~/DevOps/GIT/local-vm-provisioner
+```
+
+## Once only: set up your shell
+
+The `make` commands don't need this: Terraform reads your settings from
+`stacks/vms/local.auto.tfvars` by itself. This setup is for the `virsh` and
+`ssh` commands, which don't read that file.
+
+**1. Make `virsh` show the system VMs.** Add this line to `~/.bashrc`, then open
+a new terminal:
+
+```bash
 export LIBVIRT_DEFAULT_URI=qemu:///system
 ```
 
-The second line makes `virsh` show the system VMs. Also set the username and
-private key that match `stacks/vms/local.auto.tfvars`, for the `ssh` commands:
+**2. Set the login for `ssh`.** Add this to `~/.ssh/config`, with the username
+from `stacks/vms/local.auto.tfvars` and the private key that matches its public
+key (the same path without `.pub`):
 
-```bash
-export VM_USER=your-username
-export VM_KEY=~/.ssh/id_ed25519
+```
+Host 192.168.150.* 192.168.151.*
+    User your-username
+    IdentityFile ~/.ssh/id_ed25519
 ```
 
-Repeat these four lines in every new terminal. All `virsh` commands here only read information, unless marked.
+These are the addresses of `lab1` and `lab2`. If you add a network, add its
+addresses to the `Host` line.
+
+**3. Check**
+
+```bash
+virsh uri
+ssh -G 192.168.150.200 | grep -E '^(user|identityfile) '
+```
+
+Expected: `qemu:///system`, then your username and private key.
+
+All `virsh` commands here only read information, unless marked.
 
 `make plan` only shows changes and saves them. `make apply` runs exactly that
 saved plan **without asking again**, so read the plan first.
@@ -46,10 +72,12 @@ virsh pool-list --all
 
 Expected: no VMs, and only `default` as network and pool.
 
-**Are your personal settings ready?** If `stacks/vms/local.auto.tfvars` doesn't
-exist yet, create it and fill in your username and public key:
+**Are your settings ready?** Create the files that don't exist yet (`-n` keeps
+existing ones), then fill in your username and public key in `local.auto.tfvars`:
 
 ```bash
+cp -n stacks/host/terraform.tfvars.example stacks/host/terraform.tfvars
+cp -n stacks/vms/terraform.tfvars.example stacks/vms/terraform.tfvars
 cp -n stacks/vms/local.auto.tfvars.example stacks/vms/local.auto.tfvars
 cat stacks/vms/local.auto.tfvars
 ```
@@ -59,7 +87,7 @@ cat stacks/vms/local.auto.tfvars
 ```bash
 ip route | grep -E '192\.168\.15[01]\.' || echo "free"
 ls -d /var/lib/libvirt/vm-disks
-ls "$VM_KEY" "$VM_KEY.pub"
+ls ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub    # use your own key's name
 df -h /var/lib/libvirt
 free -h
 ```
@@ -221,7 +249,7 @@ Expected:
 
 ```bash
 make output STACK=vms
-ssh -i "$VM_KEY" "$VM_USER"@<IP>
+ssh <IP>
 ```
 
 **9. Check cloud-init, inside the VM**
@@ -261,8 +289,7 @@ This confirms that our workaround for a known provider bug works.
 **11. Restart your computer**, then run:
 
 ```bash
-cd ~/DevOps/Git/local-vm-provisioner
-export LIBVIRT_DEFAULT_URI=qemu:///system
+cd ~/DevOps/GIT/local-vm-provisioner
 virsh net-list --all
 virsh pool-list --all
 virsh list --all
@@ -310,7 +337,7 @@ Expected: `5 to add` for each new VM, and nothing else.
 ```bash
 make apply STACK=vms
 make output STACK=vms
-ssh -i "$VM_KEY" "$VM_USER"@<IP>
+ssh <IP>
 ```
 
 Inside the VM:
@@ -411,7 +438,7 @@ Expected: `10 to add`, then an address for each VM. Terraform doesn't wait for
 **7. Check each VM**
 
 ```bash
-ssh -i "$VM_KEY" "$VM_USER"@<IP>
+ssh <IP>
 ```
 
 Inside the VM:

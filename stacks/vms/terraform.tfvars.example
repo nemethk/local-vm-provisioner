@@ -1,5 +1,9 @@
-# Don't put secrets or personal details here: this file is committed to Git.
-# Your username and SSH key are set in local.auto.tfvars, which is not.
+# Copy this file to terraform.tfvars and edit the copy:
+#   cp -n stacks/vms/terraform.tfvars.example stacks/vms/terraform.tfvars
+# Git ignores the copy; Terraform loads it automatically.
+
+# Don't put secrets here: Terraform would store them in its state as plain text.
+# Your username and SSH key are set in local.auto.tfvars.
 
 # Only "image" is required. Defaults: 2 CPUs, 2 GB memory, 20 GB disk,
 # network "lab1", pool "vm-disks". See variables.tf for every setting.
@@ -7,7 +11,7 @@
 # Changing image, disk_gb, ip, pool or packages later REBUILDS the VM and erases
 # its OS disk. Changing cpu, memory_gb or network only restarts it.
 vms = {
-  #ubuntu-01 = { image = "ubuntu24" }
+  ubuntu-01 = { image = "ubuntu24" }
 
   # Examples: remove the leading "# " to use one.
 
