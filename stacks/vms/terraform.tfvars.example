@@ -9,30 +9,41 @@
 # network "lab1", pool "vm-disks". See variables.tf for every setting.
 #
 # Changing image, disk_gb, ip, pool or packages later REBUILDS the VM and erases
-# its OS disk. Changing cpu, memory_gb or network only restarts it.
+# its OS disk. Changing cpu, memory_gb or network only restarts it, but a VM with
+# a static ip also needs a new ip on another network, which rebuilds it.
 vms = {
   ubuntu-01 = { image = "ubuntu24" }
 
   # Examples: remove the leading "# " to use one.
 
+  # ===== Ubuntu, Debian, Rocky Linux, CentOS Stream =====
+
   # Second VM with the defaults:
   # ubuntu-02 = { image = "ubuntu24" }
 
-  # Other operating systems (images: ubuntu24, ubuntu26, debian13, rocky9, rocky10):
+  # Other operating systems (images: ubuntu24, ubuntu26, debian13, rocky9, rocky10,
+  # centos9, centos10):
   # ubuntu26-01 = { image = "ubuntu26" }
   # debian-01 = { image = "debian13" }
   # rocky9-01 = { image = "rocky9" }
   # rocky10-01 = { image = "rocky10" }
+  # centos9-01 = { image = "centos9" }
+  # centos10-01 = { image = "centos10" }
 
   # Bigger VM on the other network:
   # ubuntu-03 = { image = "ubuntu24", cpu = 4, memory_gb = 4, disk_gb = 40, network = "lab2" }
 
   # Static IP. lab1: 192.168.150.2 to .199, lab2: 192.168.151.2 to .199.
   # Without "ip", the VM gets an address by DHCP.
-  # ubuntu-05 = { image = "ubuntu24", ip = "192.168.150.10" }
+  # ubuntu-04 = { image = "ubuntu24", ip = "192.168.150.10" }
+
+  # Bigger VM with a static IP, for example for Kubernetes. Works with every image:
+  # k8s-01 = { image = "debian13", cpu = 4, memory_gb = 4, disk_gb = 40, ip = "192.168.150.30" }
+
+  # To run VMs inside this VM, such as Kata Containers: see PREREQUISITES.md.
 
   # All settings:
-  # ubuntu-04 = {
+  # ubuntu-05 = {
   #   image     = "ubuntu24" # name from "images" in stacks/host/terraform.tfvars
   #   cpu       = 2
   #   memory_gb = 2
@@ -45,7 +56,10 @@ vms = {
   #   running   = true  # false = keep it shut down
   # }
 
-  # NixOS: build and register the image first, see docs/COMMANDS.md.
+  # ===== NixOS =====
+
+  # Build and register the image first: see docs/COMMANDS.md.
+  # "packages" can't be used: set them in the VM's NixOS configuration.
 
   # With the defaults:
   # nixos-01 = { image = "nixos2611" }
@@ -55,6 +69,4 @@ vms = {
 
   # With a static IP, from the same ranges as above:
   # nixos-03 = { image = "nixos2611", cpu = 4, memory_gb = 4, network = "lab2", ip = "192.168.151.20" }
-
-  # "packages" can't be used: set them in the VM's NixOS configuration.
 }

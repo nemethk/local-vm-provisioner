@@ -145,8 +145,10 @@ resource "libvirt_domain" "this" {
       }
     }]
 
+    # libvirt reports the mode only while the VM runs. Setting it on a stopped VM
+    # makes the provider fail with "inconsistent result after apply".
     channels = [{
-      source = { unix = { mode = "bind" } }
+      source = { unix = { mode = var.running ? "bind" : null } }
       target = { virt_io = { name = "org.qemu.guest_agent.0" } }
     }]
 
@@ -154,6 +156,12 @@ resource "libvirt_domain" "this" {
     # Without a source, libvirt uses a pty.
     consoles = [{
       target = { type = "serial", port = 0 }
+    }]
+
+    # Without a video card, Debian 13 and Rocky 9 and 10 restart forever in their
+    # bootloader. All VMs have one, so that they stay the same.
+    videos = [{
+      model = { type = "vga" }
     }]
 
     rngs = [{

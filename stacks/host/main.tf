@@ -46,7 +46,7 @@ resource "libvirt_pool" "this" {
 }
 
 locals {
-  # Ubuntu and Rocky publish SHA256 checksums, Debian publishes SHA512.
+  # Ubuntu, Rocky and CentOS publish SHA256 checksums, Debian publishes SHA512.
   image_checksums = { for name, image in var.images : name => coalesce(image.sha256, image.sha512) }
 
   # The checksum is part of the file name, so editing an image forces a

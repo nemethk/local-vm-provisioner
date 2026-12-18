@@ -64,7 +64,7 @@ variable "images" {
 
   validation {
     condition     = alltrue([for i in var.images : contains(["debian", "redhat", "nixos"], i.os_family)])
-    error_message = "os_family must be \"debian\" (Debian, Ubuntu), \"redhat\" (Rocky) or \"nixos\"."
+    error_message = "os_family must be \"debian\" (Debian, Ubuntu), \"redhat\" (Rocky, CentOS) or \"nixos\"."
   }
 
   validation {

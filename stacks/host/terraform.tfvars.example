@@ -2,25 +2,43 @@
 #   cp -n stacks/host/terraform.tfvars.example stacks/host/terraform.tfvars
 # Git ignores the copy; Terraform loads it automatically.
 
-# Shared resources used by all VMs.
+# Networks, storage pools and images, shared by all VMs.
 
-# NAT networks. dhcp_start and dhcp_end are the last part of the address:
-# 200 and 250 mean .200 to .250. Addresses .2 to .199 stay free for static IPs,
-# and .1 is the host.
+# ===== Networks =====
+
+# Each is a private network with internet access (NAT). The last part of the address:
+#   .1           this computer: gateway and DNS server
+#   .2 to .199   free for static IPs
+#   .200 to .250 given out by DHCP (dhcp_start and dhcp_end)
+#
+# Changing a network replaces it and DISCONNECTS its VMs. Add a new one instead.
 networks = {
   lab1 = { cidr = "192.168.150.0/24", dhcp_start = 200, dhcp_end = 250 }
   lab2 = { cidr = "192.168.151.0/24", dhcp_start = 200, dhcp_end = 250 }
 }
 
+# ===== Storage pools =====
+
+# Folders for the images and the VMs' disks.
 pools = {
   vm-disks = { path = "/var/lib/libvirt/vm-disks" }
 }
 
-# Each image is downloaded and stored in its pool when you apply this stack.
-# To move to a newer release, add a new entry. Don't edit one that VMs use.
-# Set sha256 or sha512, copied from the checksum file next to the image:
-# SHA256SUMS (Ubuntu), SHA512SUMS (Debian), CHECKSUM (Rocky).
+# ===== Images =====
+
+# Each image is downloaded, checked and stored in its pool when you apply this stack.
+# Remove the ones you don't need before the first apply.
+#
+#   url        a fixed release, never "latest": the checksum must keep matching
+#   sha256     or sha512, from the checksum file next to the image (named below)
+#   os_family  "debian" (Debian, Ubuntu), "redhat" (Rocky, CentOS) or "nixos"
+#   pool       one of the pools above
+#
+# For a newer release, add a new entry, such as ubuntu24-jan. DON'T EDIT an image
+# that is already applied: its VMs depend on it.
 images = {
+  # ===== Ubuntu: SHA256SUMS =====
+
   ubuntu24 = {
     url       = "https://cloud-images.ubuntu.com/releases/noble/release-20261213/ubuntu-24.04-server-cloudimg-amd64.img"
     sha256    = "ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2"
@@ -35,13 +53,17 @@ images = {
     pool      = "vm-disks"
   }
 
-  # Use Debian's "generic" image. "nocloud" doesn't include cloud-init.
+  # ===== Debian: SHA512SUMS =====
+
+  # Use the "generic" image. "nocloud" doesn't include cloud-init.
   debian13 = {
     url       = "https://cloud.debian.org/images/cloud/trixie/20261209-2687/debian-13-generic-amd64-20261209-2687.qcow2"
     sha512    = "57c43b80ddfa1d097bbc97d4cade1b13e6804bbd292e529354a5abe492e43a4f9b215f38ec6229cd517621caa2970fba7905a3df5b7869de26faa42e5ad77795"
     os_family = "debian"
     pool      = "vm-disks"
   }
+
+  # ===== Rocky Linux: CHECKSUM =====
 
   rocky9 = {
     url       = "https://dl.rockylinux.org/pub/rocky/9/images/x86_64/Rocky-9-GenericCloud-Base-9.9-20261112.0.x86_64.qcow2"
@@ -57,8 +79,26 @@ images = {
     pool      = "vm-disks"
   }
 
-  # NixOS has no official cloud image, so this one is built with "make image",
-  # which prints the entry to put here. See docs/COMMANDS.md.
+  # ===== CentOS Stream: <image>.SHA256SUM =====
+
+  centos9 = {
+    url       = "https://cloud.centos.org/centos/9-stream/x86_64/images/CentOS-Stream-GenericCloud-9-20261215.0.x86_64.qcow2"
+    sha256    = "fd6b277f092cef6552f7163b8bcafa51e89e7b0524f029fea09f76e845afc7ca"
+    os_family = "redhat"
+    pool      = "vm-disks"
+  }
+
+  centos10 = {
+    url       = "https://cloud.centos.org/centos/10-stream/x86_64/images/CentOS-Stream-GenericCloud-10-20261215.0.x86_64.qcow2"
+    sha256    = "85f792e7758a40b5d14736c423e8f4a23a6f261ae718b2d7e512dfa87cd6eb77"
+    os_family = "redhat"
+    pool      = "vm-disks"
+  }
+
+  # ===== NixOS =====
+
+  # There is no official cloud image, so build it with "make image". It prints the
+  # entry to put here, without a url. See docs/COMMANDS.md.
   # nixos2611 = {
   #   sha256    = "<printed by make image>"
   #   os_family = "nixos"
