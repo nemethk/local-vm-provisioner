@@ -11,8 +11,7 @@ yourself, or with a separate project.
 
 | System | Image name |
 |---|---|
-| Ubuntu 24.04 | `ubuntu24` |
-| Ubuntu 26.04 | `ubuntu26` |
+| Ubuntu 24.04 and 26.04 | `ubuntu24`, `ubuntu26` |
 | Debian 13 | `debian13` |
 | Rocky Linux 9 and 10 | `rocky9`, `rocky10` |
 | CentOS Stream 9 and 10 | `centos9`, `centos10` |
